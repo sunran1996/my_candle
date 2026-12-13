@@ -295,8 +295,14 @@ def upload_chart(token, img_bytes):
         'branch': 'main',
         **({'sha': sha_day} if sha_day else {})
     }).encode()
-    ur.urlopen(ur.Request(api, data=body, headers={**headers, 'Content-Type': 'application/json'}, method='PUT'),
-               timeout=15, context=ctx)
+    for attempt in range(3):
+        try:
+            ur.urlopen(ur.Request(api, data=body, headers={**headers, 'Content-Type': 'application/json'}, method='PUT'),
+                       timeout=15, context=ctx)
+            break
+        except Exception as e:
+            if attempt == 2: raise
+            time.sleep(5 * (attempt + 1))
 
     api2 = f'https://api.github.com/repos/{REPO}/contents/YH02/live_chart.png'
     sha = None
@@ -311,8 +317,14 @@ def upload_chart(token, img_bytes):
         'branch': 'main',
         **({'sha': sha} if sha else {})
     }).encode()
-    ur.urlopen(ur.Request(api2, data=body2, headers={**headers, 'Content-Type': 'application/json'}, method='PUT'),
-               timeout=15, context=ctx)
+    for attempt in range(3):
+        try:
+            ur.urlopen(ur.Request(api2, data=body2, headers={**headers, 'Content-Type': 'application/json'}, method='PUT'),
+                       timeout=15, context=ctx)
+            break
+        except Exception as e:
+            if attempt == 2: raise
+            time.sleep(5 * (attempt + 1))
 
     return f'https://cdn.jsdelivr.net/gh/{REPO}@main/YH02/{filename}'
 
