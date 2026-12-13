@@ -2,7 +2,7 @@
 """把 YH08_top6 策略代码上传到 GitHub 仓库 sunran1996/my_candle 的 YH08_top6/ 目录.
 用法: python upload_github.py
 """
-import os, sys, json, ssl, base64, io
+import os, sys, json, ssl, base64, io, time
 import urllib.request as ur
 
 sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8', errors='replace')
@@ -30,16 +30,25 @@ def github_put(token, path, content_b64, msg):
     ctx = ssl._create_unverified_context()
     h = {'Authorization': 'Bearer ' + token, 'User-Agent': 'YH08_top6'}
     api = f'https://api.github.com/repos/{REPO}/contents/{path}'
-    try:
-        r = json.loads(ur.urlopen(ur.Request(api, headers=h), timeout=15, context=ctx).read())
-        sha = r.get('sha')
-    except Exception:
-        sha = None
-    body = json.dumps({'message': msg, 'content': content_b64, 'branch': 'main',
-                       **({'sha': sha} if sha else {})}).encode()
-    ur.urlopen(ur.Request(api, data=body, headers={**h, 'Content-Type': 'application/json'},
-                          method='PUT'), timeout=20, context=ctx)
-    return sha is not None
+    last_err = None
+    for attempt in range(3):
+        try:
+            try:
+                r = json.loads(ur.urlopen(ur.Request(api, headers=h), timeout=15, context=ctx).read())
+                sha = r.get('sha')
+            except Exception:
+                sha = None
+            body = json.dumps({'message': msg, 'content': content_b64, 'branch': 'main',
+                               **({'sha': sha} if sha else {})}).encode()
+            ur.urlopen(ur.Request(api, data=body, headers={**h, 'Content-Type': 'application/json'},
+                                  method='PUT'), timeout=20, context=ctx)
+            return sha is not None
+        except Exception as e:
+            last_err = e
+            if attempt < 2:
+                print(f'  推送重试 {attempt+1}/2 ({e.__class__.__name__})...')
+                time.sleep(5 * (attempt + 1))
+    raise last_err
 
 
 def main():
