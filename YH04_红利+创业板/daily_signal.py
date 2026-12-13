@@ -274,7 +274,13 @@ def main():
             h2={'Authorization':'Bearer '+token,'User-Agent':'YH04','Content-Type':'application/json'}
             api2=f'https://api.github.com/repos/{REPO}/contents/YH04/chart_{ts}.png'
             body2=json.dumps({'message':'YH04 chart','content':base64.b64encode(img_bytes).decode('ascii'),'branch':'main'}).encode()
-            ur.urlopen(ur.Request(api2,data=body2,headers=h2,method='PUT'),timeout=15,context=ctx2)
+            for attempt in range(3):
+                try:
+                    ur.urlopen(ur.Request(api2,data=body2,headers=h2,method='PUT'),timeout=15,context=ctx2)
+                    break
+                except Exception as e:
+                    if attempt==2: raise
+                    time.sleep(5*(attempt+1))
             chart_url=f'https://cdn.jsdelivr.net/gh/{REPO}@main/YH04/chart_{ts}.png'
 
         body=(f'{action}\n{detail}\n副线: {sub_rank}')
