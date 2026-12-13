@@ -857,15 +857,25 @@ def github_put(token, path, content_b64, msg):
     ctx = ssl._create_unverified_context()
     h = {'Authorization':'Bearer '+token, 'User-Agent':'YH-1.0'}
     api = f'https://api.github.com/repos/{REPO}/contents/{path}'
-    try:
-        r = json.loads(ur.urlopen(ur.Request(api, headers=h), timeout=10, context=ctx).read())
-        sha = r.get('sha')
-    except: sha = None
-    body = json.dumps({'message':msg,'content':content_b64,'branch':'main',
-                       **({'sha':sha} if sha else {})}).encode()
-    ur.urlopen(ur.Request(api, data=body, headers={**h, 'Content-Type':'application/json'}, method='PUT'),
-               timeout=15, context=ctx)
-    return sha is not None  # True=update, False=create
+    last_err = None
+    for attempt in range(3):
+        try:
+            try:
+                r = json.loads(ur.urlopen(ur.Request(api, headers=h), timeout=10, context=ctx).read())
+                sha = r.get('sha')
+            except Exception:
+                sha = None
+            body = json.dumps({'message':msg,'content':content_b64,'branch':'main',
+                               **({'sha':sha} if sha else {})}).encode()
+            ur.urlopen(ur.Request(api, data=body, headers={**h, 'Content-Type':'application/json'}, method='PUT'),
+                       timeout=15, context=ctx)
+            return sha is not None  # True=update, False=create
+        except Exception as e:
+            last_err = e
+            if attempt < 2:
+                print(f'  推送重试 {attempt+1}/2 ({e.__class__.__name__})...')
+                time.sleep(5 * (attempt + 1))
+    raise last_err
 
 def upload_chart(token, img_bytes):
     ts = pd.Timestamp.now().strftime('%Y%m%d_%H%M%S')
