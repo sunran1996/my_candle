@@ -56,8 +56,14 @@ def push_state(token):
                              'content':base64.b64encode(raw).decode('ascii'),'branch':'main',
                              'sha':r['sha']}).encode()
         except: pass
-        ur.urlopen(ur.Request(api,data=body,headers={**h,'Content-Type':'application/json'},method='PUT'),
-                   timeout=15,context=ctx)
+        for attempt in range(3):
+            try:
+                ur.urlopen(ur.Request(api,data=body,headers={**h,'Content-Type':'application/json'},method='PUT'),
+                           timeout=15,context=ctx)
+                break
+            except Exception as e:
+                if attempt==2: raise
+                time.sleep(5*(attempt+1))
         print(f'  持仓状态已推送')
     except Exception as e: print(f'  状态推送失败: {e}')
 
@@ -370,7 +376,13 @@ def upload_chart(token,img_bytes):
         sha=r.get('sha')
     except: pass
     body=json.dumps({'message':'YH05 chart','content':base64.b64encode(img_bytes).decode('ascii'),'branch':'main',**({'sha':sha}if sha else{})}).encode()
-    ur.urlopen(ur.Request(api,data=body,headers={**h,'Content-Type':'application/json'},method='PUT'),timeout=15,context=ctx)
+    for attempt in range(3):
+        try:
+            ur.urlopen(ur.Request(api,data=body,headers={**h,'Content-Type':'application/json'},method='PUT'),timeout=15,context=ctx)
+            break
+        except Exception as e:
+            if attempt==2: raise
+            time.sleep(5*(attempt+1))
     return f'https://cdn.jsdelivr.net/gh/{REPO}@main/YH05/{fn}'
 
 def push_code(token):
@@ -385,7 +397,13 @@ def push_code(token):
         sha=r.get('sha')
     except: sha=None
     body=json.dumps({'message':'YH05 daily update','content':b64,'branch':'main',**({'sha':sha}if sha else{})}).encode()
-    ur.urlopen(ur.Request(api,data=body,headers={**h,'Content-Type':'application/json'},method='PUT'),timeout=15,context=ctx)
+    for attempt in range(3):
+        try:
+            ur.urlopen(ur.Request(api,data=body,headers={**h,'Content-Type':'application/json'},method='PUT'),timeout=15,context=ctx)
+            break
+        except Exception as e:
+            if attempt==2: raise
+            time.sleep(5*(attempt+1))
     print(f"  代码已推送 YH05/daily_signal.py ({'更新' if sha else '新建'})")
 
 def main():
