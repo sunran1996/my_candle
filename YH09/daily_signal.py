@@ -152,8 +152,11 @@ def fetch():
 
 def add_indicators(df):
     df = df.copy(); c = df['close']
-    df['ma20'] = c.rolling(20).mean(); df['ma60'] = c.rolling(60).mean()
-    df['ma120'] = c.rolling(120).mean()
+    df['ma20'] = c.rolling(20).mean(); df['ma30'] = c.rolling(30).mean()
+    df['ma40'] = c.rolling(40).mean(); df['ma50'] = c.rolling(50).mean()
+    df['ma60'] = c.rolling(60).mean(); df['ma90'] = c.rolling(90).mean()
+    df['ma120'] = c.rolling(120).mean(); df['ma150'] = c.rolling(150).mean()
+    df['ma180'] = c.rolling(180).mean(); df['ma250'] = c.rolling(250).mean()
     df['bb_ma'] = c.rolling(20).mean(); df['bb_std'] = c.rolling(20).std()
     df['bb_up'] = df['bb_ma'] + 2*df['bb_std']; df['bb_lo'] = df['bb_ma'] - 2*df['bb_std']
     df['bb_up_d2'] = df['bb_up'].diff().diff()  # 上轨二阶导: >0加速扩张(趋势延续)
@@ -168,12 +171,14 @@ def add_indicators(df):
     return df
 
 
+REGIME_MA = 120   # 牛熊分界 MA 周期 (扫描调优)
+
 def market_regime(row):
-    """牛熊判断: 现价 ≥ MA120 判牛市(True), 否则熊市(False). MA120未算出(数据不足)按牛市处理."""
-    ma120 = row.get('ma120')
-    if pd.isna(ma120):
+    """牛熊判断: 现价 ≥ MA{REGIME_MA} 判牛市(True), 否则熊市(False). MA未算出(数据不足)按牛市处理."""
+    ma = row.get(f'ma{REGIME_MA}')
+    if pd.isna(ma):
         return True
-    return bool(row['close'] >= ma120)
+    return bool(row['close'] >= ma)
 
 
 def get_params(row, name):
@@ -446,7 +451,8 @@ def _simulate(raw, dfs, dates, inject):
                     ok_cyber = False
                 strength = 0.0
                 if ok_cyber:
-                    hist_recent = dfs[n]['macd_hist'].iloc[-40:].dropna()
+                    idx = r.index[0]  # 当前行在 dfs[n] 中的位置, 取截至当天的最近40日(无未来泄漏)
+                    hist_recent = dfs[n]['macd_hist'].iloc[max(0, idx-39):idx+1].dropna()
                     if len(hist_recent) > 10:
                         max_hist = hist_recent.abs().max()
                         strength = abs(hist) / max_hist if max_hist > 0 else 0
@@ -883,15 +889,25 @@ def github_put(token, path, content_b64, msg):
     ctx = ssl._create_unverified_context()
     h = {'Authorization':'Bearer '+token, 'User-Agent':'YH09'}
     api = f'https://api.github.com/repos/{REPO}/contents/{path}'
-    try:
-        r = json.loads(ur.urlopen(ur.Request(api, headers=h), timeout=10, context=ctx).read())
-        sha = r.get('sha')
-    except: sha = None
-    body = json.dumps({'message':msg,'content':content_b64,'branch':'main',
-                       **({'sha':sha} if sha else {})}).encode()
-    ur.urlopen(ur.Request(api, data=body, headers={**h, 'Content-Type':'application/json'}, method='PUT'),
-               timeout=15, context=ctx)
-    return sha is not None  # True=update, False=create
+    last_err = None
+    for attempt in range(3):
+        try:
+            try:
+                r = json.loads(ur.urlopen(ur.Request(api, headers=h), timeout=10, context=ctx).read())
+                sha = r.get('sha')
+            except Exception:
+                sha = None
+            body = json.dumps({'message':msg,'content':content_b64,'branch':'main',
+                               **({'sha':sha} if sha else {})}).encode()
+            ur.urlopen(ur.Request(api, data=body, headers={**h, 'Content-Type':'application/json'}, method='PUT'),
+                       timeout=15, context=ctx)
+            return sha is not None  # True=update, False=create
+        except Exception as e:
+            last_err = e
+            if attempt < 2:
+                print(f'  推送重试 {attempt+1}/2 ({e.__class__.__name__})...')
+                time.sleep(5 * (attempt + 1))
+    raise last_err
 
 def upload_chart(token, img_bytes):
     ts = pd.Timestamp.now().strftime('%Y%m%d_%H%M%S')
