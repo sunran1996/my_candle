@@ -1,17 +1,17 @@
 {
-  "last_date": "2026-12-22",
-  "pos": "CY",
+  "last_date": "2026-12-23",
+  "pos": null,
   "shares_main": 0.0,
-  "shares_cy": 12368719.159078358,
-  "cash": 71335312.35856703,
-  "entry_main": 1.226,
-  "entry_cy": 2.557,
+  "shares_cy": 0.0,
+  "cash": 141329390.98495063,
+  "entry_main": 1.237,
+  "entry_cy": 2.3,
   "trades": [
     {
-      "date": "2026-06-29",
+      "date": "2026-06-30",
       "name": "红利低波",
       "dir": "BUY",
-      "price": 1.089,
+      "price": 1.067,
       "pnl": 0,
       "why": "信号买入"
     },
@@ -20,7 +20,7 @@
       "name": "红利低波",
       "dir": "SELL",
       "price": 1.23,
-      "pnl": 12.9,
+      "pnl": 15.3,
       "why": "信号卖出"
     },
     {
@@ -30,6 +30,14 @@
       "price": 2.471,
       "pnl": 0,
       "why": "MACD买入"
+    },
+    {
+      "date": "2026-12-22",
+      "name": "创业板",
+      "dir": "SELL",
+      "price": 2.3,
+      "pnl": -6.9,
+      "why": "止损"
     }
   ]
 }
