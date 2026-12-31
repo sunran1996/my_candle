@@ -1,11 +1,11 @@
 {
-  "last_date": "2026-12-30",
+  "last_date": "2026-12-31",
   "pos": null,
   "shares_main": 0.0,
   "shares_cy": 0.0,
-  "cash": 1090159.1398938326,
-  "entry_main": 1.259,
-  "entry_cy": 2.215,
+  "cash": 1074585.437895349,
+  "entry_main": 1.273,
+  "entry_cy": 2.212,
   "trades": [
     {
       "date": "2026-11-27",
